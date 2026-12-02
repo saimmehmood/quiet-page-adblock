@@ -4,7 +4,7 @@
 
 # Quiet Page
 
-**A lightweight ad blocker for Chrome that blocks ads, pop-ups and trackers.**
+**A lightweight ad blocker for Chrome. Blocks YouTube ads out of the box, and ads, pop-ups and trackers on any other site you choose.**
 
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-D93A3F)
 ![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white)
@@ -26,7 +26,7 @@
 | 🛑 | **Network blocking** | Stops requests to about 130 ad and tracker domains before they load |
 | 🧹 | **Element hiding** | Hides leftover ad boxes, sponsored widgets and empty ad slots |
 | ▶️ | **YouTube ad skipping** | Mutes and skips video ads automatically |
-| 🎚️ | **Per-site switch** | Turn blocking off for one site with a single click |
+| 🎚️ | **Per-site switch** | Turn blocking on or off for one site with a single click |
 | 🎯 | **Block an element** | Point at anything on a page and click to hide it from then on |
 | 🔢 | **Live counter** | Shows on the toolbar icon how many requests were blocked on the page |
 | ✍️ | **Custom filters** | Add your own rules in AdBlock-style syntax |
@@ -92,6 +92,15 @@ flowchart TB
 <div align="center">
 <img src="docs/options.png" width="560" alt="Settings page">
 </div>
+
+### Where it blocks
+
+By default Quiet Page only blocks on **YouTube**. To block somewhere else, either:
+
+- open the popup on that site and flip its switch on, or
+- turn on **Block ads on all websites** in Settings to block everywhere.
+
+Sites you allowlist are never blocked, whatever the other settings say. Custom filters and the element picker only apply on sites where blocking is on.
 
 ### Custom filter syntax
 

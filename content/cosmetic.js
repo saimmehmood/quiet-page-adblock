@@ -62,6 +62,9 @@
     "twitch.tv": ["[data-test-selector='sad-overlay']"]
   };
 
+  // Keep in sync with ALWAYS_ON_SITES in lib/common.js.
+  const ALWAYS_ON_SITES = ["youtube.com"];
+
   const norm = (h) => String(h || "").trim().toLowerCase().replace(/^\*?\./, "").replace(/^www\./, "");
   const matchesHost = (host, d) => host === d || host.endsWith("." + d);
 
@@ -107,7 +110,10 @@
   }
 
   function apply(settings) {
-    const off = settings.paused || settings.allowlist.some((d) => matchesHost(pageHost, d));
+    const optedIn =
+      settings.blockEverywhere ||
+      [...ALWAYS_ON_SITES, ...settings.enabledSites].some((d) => matchesHost(pageHost, d));
+    const off = !optedIn || settings.paused || settings.allowlist.some((d) => matchesHost(pageHost, d));
     if (off) {
       activeSelector = "";
       style.remove();
@@ -126,7 +132,7 @@
     if (!style.isConnected) (document.head || document.documentElement).appendChild(style);
   }
 
-  const DEFAULTS = { paused: false, allowlist: [], customFilters: "" };
+  const DEFAULTS = { paused: false, blockEverywhere: false, enabledSites: [], allowlist: [], customFilters: "" };
   let current = DEFAULTS;
 
   chrome.storage.local.get(DEFAULTS).then((s) => {
@@ -136,7 +142,7 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (!["paused", "allowlist", "customFilters"].some((k) => k in changes)) return;
+    if (!Object.keys(DEFAULTS).some((k) => k in changes)) return;
     for (const k of Object.keys(DEFAULTS)) if (k in changes) current = { ...current, [k]: changes[k].newValue };
     apply(current);
   });
