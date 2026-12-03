@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Quiet Page — Ad Blocker",
-  "version": "1.0.0",
-  "description": "Blocks ads, pop-ups and trackers across the web. Per-site allowlist, element picker and custom filters.",
+  "version": "1.1.0",
+  "description": "Blocks ads on YouTube, and optionally across the rest of the web. Per-site switch, element picker and custom filters.",
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",

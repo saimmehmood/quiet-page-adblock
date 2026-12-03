@@ -27,6 +27,13 @@
       </label>
       <label class="row">
         <div>
+          <div class="label">Block ads on all websites</div>
+          <div class="hint">Off: ads are blocked on YouTube and the sites you turn on below. On: every site.</div>
+        </div>
+        <span class="switch"><input type="checkbox" id="blockEverywhere"><span class="slider"></span></span>
+      </label>
+      <label class="row">
+        <div>
           <div class="label">Block trackers and analytics</div>
           <div class="hint">Stops common tracking scripts and pixels as well as ads.</div>
         </div>
@@ -39,6 +46,18 @@
         </div>
         <div class="total"><b id="total">0</b> <button class="link" id="resetTotal">Reset</button></div>
       </div>
+    </section>
+
+    <section class="card" id="enabledCard">
+      <h2>Other sites to block ads on</h2>
+      <p class="hint">YouTube is always included. You can also turn a site on from the toolbar popup.</p>
+      <form id="enabledForm" class="add">
+        <input id="enabledInput" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
+        <button class="btn primary" type="submit">Add site</button>
+      </form>
+      <p class="error" id="enabledError" hidden></p>
+      <ul id="enabledList" class="list"></ul>
+      <p class="empty" id="enabledEmpty">No other sites added.</p>
     </section>
 
     <section class="card">

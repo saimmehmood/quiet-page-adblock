@@ -1,4 +1,4 @@
-import { getSettings, setSettings, hostFromUrl, isAllowlisted } from "../lib/common.js";
+import { getSettings, setSettings, hostFromUrl, isAllowlisted, isOptedIn, isBlockingOn } from "../lib/common.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -8,7 +8,8 @@ const host = hostFromUrl(tab?.url);
 async function render() {
   const s = await getSettings();
   const allowlisted = isAllowlisted(host, s.allowlist);
-  const active = !s.paused && !allowlisted;
+  const optedIn = isOptedIn(host, s);
+  const active = isBlockingOn(host, s);
 
   $("logo").src = `../icons/${active ? "on" : "off"}-32.png`;
   $("host").textContent = host || "This page";
@@ -23,9 +24,11 @@ async function render() {
     ? "Ads can't be blocked on this page"
     : s.paused
       ? "Paused on all sites"
-      : allowlisted
-        ? "Not blocking ads on this site"
-        : "Blocking ads on this site";
+      : !optedIn
+        ? "Off here · turn on to block ads on this site"
+        : allowlisted
+          ? "Not blocking ads on this site"
+          : "Blocking ads on this site";
 
   $("pick").disabled = !host || !active;
 
@@ -57,11 +60,20 @@ async function renderStats() {
 
 $("siteToggle").addEventListener("change", async (e) => {
   const s = await getSettings();
-  // Remove the exact host and any parent domain entry that covers it.
-  const allowlist = e.target.checked
-    ? s.allowlist.filter((d) => !(host === d || host.endsWith("." + d)))
-    : [...new Set([...s.allowlist, host])];
-  await setSettings({ allowlist });
+  const covers = (d) => host === d || host.endsWith("." + d);
+  const patch = {};
+  if (e.target.checked) {
+    // Clear any allowlist entry covering this host, and opt the site in if needed.
+    patch.allowlist = s.allowlist.filter((d) => !covers(d));
+    if (!isOptedIn(host, s)) patch.enabledSites = [...new Set([...s.enabledSites, host])];
+  } else if (isAllowlisted(host, s.enabledSites)) {
+    // Opted in by the user: just opt it back out (removing any parent entry too).
+    patch.enabledSites = s.enabledSites.filter((d) => !covers(d));
+  } else {
+    // On by default (YouTube, or blocking everywhere): allowlist it.
+    patch.allowlist = [...new Set([...s.allowlist, host])];
+  }
+  await setSettings(patch);
   await render();
   showNote("Reloading the page to apply…");
   // Give the service worker a moment to swap the rules before reloading.

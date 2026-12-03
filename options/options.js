@@ -7,15 +7,20 @@ async function render() {
   $("enabled").checked = !s.paused;
   $("blockTrackers").checked = s.blockTrackers;
   $("blockTrackers").disabled = s.paused;
-  renderAllowlist(s.allowlist);
+  $("blockEverywhere").checked = s.blockEverywhere;
+  $("blockEverywhere").disabled = s.paused;
+  $("enabledCard").hidden = s.blockEverywhere;
+  renderDomainList("allow", "allowlist", s.allowlist);
+  renderDomainList("enabled", "enabledSites", s.enabledSites);
 
   const { totalBlocked = 0 } = await chrome.storage.local.get("totalBlocked");
   $("total").textContent = totalBlocked.toLocaleString();
   $("totalRow").hidden = !chrome.declarativeNetRequest.onRuleMatchedDebug;
 }
 
-function renderAllowlist(list) {
-  const ul = $("allowList");
+// prefix: element id prefix ("allow" / "enabled"); key: settings key holding the list.
+function renderDomainList(prefix, key, list) {
+  const ul = $(prefix + "List");
   ul.replaceChildren(
     ...[...list].sort().map((domain) => {
       const li = document.createElement("li");
@@ -26,34 +31,40 @@ function renderAllowlist(list) {
       remove.textContent = "Remove";
       remove.addEventListener("click", async () => {
         const s = await getSettings();
-        await setSettings({ allowlist: s.allowlist.filter((d) => d !== domain) });
+        await setSettings({ [key]: s[key].filter((d) => d !== domain) });
       });
       li.append(name, remove);
       return li;
     })
   );
-  $("allowEmpty").hidden = list.length > 0;
+  $(prefix + "Empty").hidden = list.length > 0;
 }
 
 $("enabled").addEventListener("change", (e) => setSettings({ paused: !e.target.checked }));
 $("blockTrackers").addEventListener("change", (e) => setSettings({ blockTrackers: e.target.checked }));
+$("blockEverywhere").addEventListener("change", (e) => setSettings({ blockEverywhere: e.target.checked }));
 
 $("resetTotal").addEventListener("click", () => chrome.storage.local.set({ totalBlocked: 0 }));
 
-$("allowForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const domain = parseDomainInput($("allowInput").value);
-  const error = $("allowError");
-  if (!domain) {
-    error.textContent = "Enter a valid domain, like example.com.";
-    error.hidden = false;
-    return;
-  }
-  error.hidden = true;
-  const s = await getSettings();
-  if (!s.allowlist.includes(domain)) await setSettings({ allowlist: [...s.allowlist, domain] });
-  $("allowInput").value = "";
-});
+function wireDomainForm(prefix, key) {
+  $(prefix + "Form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const domain = parseDomainInput($(prefix + "Input").value);
+    const error = $(prefix + "Error");
+    if (!domain) {
+      error.textContent = "Enter a valid domain, like example.com.";
+      error.hidden = false;
+      return;
+    }
+    error.hidden = true;
+    const s = await getSettings();
+    if (!s[key].includes(domain)) await setSettings({ [key]: [...s[key], domain] });
+    $(prefix + "Input").value = "";
+  });
+}
+
+wireDomainForm("allow", "allowlist");
+wireDomainForm("enabled", "enabledSites");
 
 // ---------------------------------------------------------------------------
 // Custom filters

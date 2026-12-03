@@ -1,8 +1,9 @@
 import {
+  ALWAYS_ON_SITES,
   SETTINGS_KEYS,
   getSettings,
   hostFromUrl,
-  isAllowlisted,
+  isBlockingOn,
   parseCustomFilters
 } from "./lib/common.js";
 
@@ -51,6 +52,21 @@ async function doSyncRules() {
       });
     }
 
+    // Unless blocking everywhere, let through every top-level page except
+    // YouTube and the sites the user turned on. Only main_frame, so ad iframes
+    // inside an opted-in page are still blocked.
+    if (!s.blockEverywhere) {
+      rules.push({
+        id: allowId++,
+        priority: 100,
+        action: { type: "allowAllRequests" },
+        condition: {
+          resourceTypes: ["main_frame"],
+          excludedRequestDomains: [...ALWAYS_ON_SITES, ...s.enabledSites]
+        }
+      });
+    }
+
     const custom = parseCustomFilters(s.customFilters);
     let blockId = BLOCK_ID_START;
     for (const domain of custom.blockDomains) {
@@ -91,13 +107,12 @@ async function doSyncRules() {
 }
 
 // ---------------------------------------------------------------------------
-// Toolbar icon: grey when paused or the site is allowlisted
+// Toolbar icon: grey when blocking is off for the site
 // ---------------------------------------------------------------------------
 
 async function refreshIcon(tabId, url) {
   const s = await getSettings();
-  const host = hostFromUrl(url);
-  const off = s.paused || isAllowlisted(host, s.allowlist);
+  const off = !isBlockingOn(hostFromUrl(url), s);
   try {
     await chrome.action.setIcon({ tabId, path: ICONS(off ? "off" : "on") });
   } catch {
